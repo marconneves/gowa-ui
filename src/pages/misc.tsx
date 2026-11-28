@@ -2,7 +2,10 @@ import { Compass, Newspaper, PhoneOff } from 'lucide-react'
 import { ActionCard } from '@/components/shared/action-card'
 import { PageHeader } from '@/components/shared/page-header'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
+import { CallDialer } from '@/features/call/call-dialer'
+import { CallHistory } from '@/features/call/call-history'
 import { CallRejectForm } from '@/features/call/call-reject-form'
+import { useAppInfo } from '@/hooks/use-app-info'
 import { ChannelDirectory } from '@/features/newsletter/channel-directory'
 import { ChannelLookupForm } from '@/features/newsletter/channel-lookup-form'
 import { LiveUpdatesList } from '@/features/newsletter/live-updates'
@@ -11,6 +14,7 @@ import { DeviceGuard, useSelectedDevice } from '@/hooks/use-device-guard'
 
 export default function MiscPage() {
   const device = useSelectedDevice()
+  const { data: info } = useAppInfo()
 
   return (
     <div className="flex flex-col gap-4">
@@ -62,13 +66,29 @@ export default function MiscPage() {
               <ChannelLookupForm />
             </ActionCard>
           </TabsContent>
-          <TabsContent value="calls" className="max-w-xl">
+          <TabsContent value="calls" className="grid items-start gap-4 lg:grid-cols-[3fr_2fr]">
             <ActionCard
-              title="Reject call"
-              description="Reject an incoming call using the caller JID and call ID from the webhook."
+              title="Call history"
+              description="Incoming and outgoing calls stored for this device."
             >
-              <CallRejectForm />
+              <CallHistory deviceId={device} />
             </ActionCard>
+            <div className="flex flex-col gap-4">
+              {info?.live_calls && (
+                <ActionCard
+                  title="Start a call"
+                  description="Voice or video from this browser; the contact answers on WhatsApp."
+                >
+                  <CallDialer deviceId={device} />
+                </ActionCard>
+              )}
+              <ActionCard
+                title="Reject call"
+                description="Reject an incoming call using the caller JID and call ID from the webhook."
+              >
+                <CallRejectForm />
+              </ActionCard>
+            </div>
           </TabsContent>
         </Tabs>
       )}

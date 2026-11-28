@@ -20,6 +20,7 @@ import {
 } from '@/components/ui/select'
 import { composeJid, isStatus, recipientOptions, type RecipientType } from '@/lib/jid'
 import { useRecipientStore } from '@/stores/recipient'
+import { CallButton } from '@/features/call/call-button'
 
 /**
  * The shared recipient bar: entered once here, consumed by every form that
@@ -95,6 +96,10 @@ export function RecipientBar({ showStatus = true }: { showStatus?: boolean }) {
               ))}
             </DropdownMenuContent>
           </DropdownMenu>
+        )}
+
+        {recipient.type === 'user' && recipient.phone.trim() && (
+          <CallButton target={recipient.phone} size="sm" />
         )}
 
         {jid && (

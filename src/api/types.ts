@@ -37,6 +37,8 @@ export interface AppInfo {
   chatwoot_enabled: boolean
   /** Absent on servers that predate the scheduler, so the UI hides it there. */
   scheduled_sends?: boolean
+  /** Live voice/video calls with browser media (gowa fork, WHATSAPP_CALL_AUDIO). */
+  live_calls?: boolean
 }
 
 export interface LoginQr {

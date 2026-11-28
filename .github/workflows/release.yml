@@ -1,10 +1,10 @@
 name: Release
 
+# Internal fork (see NOTICE): no daily schedule and no GitHub Pages. Releases only
+# when someone tags or dispatches on purpose; the panel is normally served locally.
 on:
   push:
     tags: ['v*']
-  schedule:
-    - cron: '17 0 * * *'
   workflow_dispatch:
     inputs:
       check_schedule:
@@ -132,33 +132,3 @@ jobs:
             dist/gowa-ui.html
             dist/gowa-ui.html.sha256
           generate_release_notes: true
-
-  pages:
-    # Optional: requires Pages to be enabled (Settings → Pages → Source: GitHub Actions).
-    # Non-blocking so releases stay green when Pages is off.
-    if: startsWith(github.ref, 'refs/tags/v') || github.event_name == 'schedule'
-    needs: release
-    continue-on-error: true
-    runs-on: ubuntu-latest
-    permissions:
-      pages: write
-      id-token: write
-    environment:
-      name: github-pages
-      url: ${{ steps.deployment.outputs.page_url }}
-    steps:
-      - uses: actions/checkout@v4
-        with:
-          ref: ${{ needs.release.outputs.ref || github.sha }}
-      - uses: actions/setup-node@v4
-        with:
-          node-version: 22
-          cache: npm
-      - run: npm ci
-      - run: npm run build
-      - uses: actions/configure-pages@v5
-      - uses: actions/upload-pages-artifact@v3
-        with:
-          path: dist
-      - id: deployment
-        uses: actions/deploy-pages@v4

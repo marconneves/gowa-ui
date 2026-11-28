@@ -31,6 +31,8 @@ export interface MessageInfo {
   reactions?: ReactionInfo[]
   /** JSON such as {"replied_to_id":"3EB0..."} when the message is a reply. */
   context_metadata?: string
+  /** JSON (see CallMetadata in api/call) when media_type is "call". */
+  call_metadata?: string
   filename: string
   url: string
   file_length: number

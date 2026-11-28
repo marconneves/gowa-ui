@@ -19,6 +19,7 @@ import { WsBadge } from '@/components/layout/ws-badge'
 import { Button } from '@/components/ui/button'
 import { ScrollArea } from '@/components/ui/scroll-area'
 import { Sheet, SheetContent, SheetHeader, SheetTitle } from '@/components/ui/sheet'
+import { CallDock } from '@/features/call/call-dock'
 import { PasskeyDialog } from '@/features/session/passkey-dialog'
 import { useAppInfo } from '@/hooks/use-app-info'
 import { cn } from '@/lib/utils'
@@ -158,6 +159,7 @@ export function AppShell() {
         </main>
       </div>
       <PasskeyDialog />
+      <CallDock />
     </div>
   )
 }

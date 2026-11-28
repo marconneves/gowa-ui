@@ -6,6 +6,8 @@ import { sendText } from '@/api/send'
 import { FormattedText } from '@/features/chat/formatted-text'
 import { MessageMedia } from '@/features/chat/message-media'
 import { ChatControls } from '@/features/chat/chat-controls'
+import { CallBubble } from '@/features/call/call-bubble'
+import { CallButton } from '@/features/call/call-button'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { ScrollArea } from '@/components/ui/scroll-area'
@@ -85,8 +87,14 @@ function MessageBubble({
             )}
           </div>
         )}
-        {message.content && <FormattedText text={message.content} />}
-        {hasMedia && <MessageMedia message={message} deviceId={deviceId} />}
+        {message.media_type === 'call' ? (
+          <CallBubble message={message} deviceId={deviceId} />
+        ) : (
+          <>
+            {message.content && <FormattedText text={message.content} />}
+            {hasMedia && <MessageMedia message={message} deviceId={deviceId} />}
+          </>
+        )}
         {message.reactions && message.reactions.length > 0 && (
           <p className="mt-1 text-xs">{message.reactions.map((r) => r.emoji).join(' ')}</p>
         )}
@@ -185,7 +193,10 @@ export function MessageView({ chat, deviceId }: { chat: ChatInfo; deviceId: stri
           <h2 className="truncate font-medium">{chatDisplayName(resolvedChat)}</h2>
           <p className="text-muted-foreground truncate font-mono text-xs">{resolvedChat.jid}</p>
         </div>
-        <ChatControls chat={resolvedChat} />
+        <div className="flex items-center gap-1">
+          <CallButton target={resolvedChat.jid} />
+          <ChatControls chat={resolvedChat} />
+        </div>
       </div>
 
       <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
