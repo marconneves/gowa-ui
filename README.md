@@ -1,3 +1,5 @@
+> **Fork interno, sem licença — o original (aldinokemal/gowa-ui) não declara licença; todos os direitos do código original pertencem ao autor. Uso apenas interno para testes, não distribuir.**
+
 # gowa-ui
 
 A web dashboard for [go-whatsapp-web-multidevice](https://github.com/aldinokemal/go-whatsapp-web-multidevice) (gowa).
