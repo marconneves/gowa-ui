@@ -8,6 +8,8 @@ import { useDeviceStore } from '@/stores/device'
 import { callReasonLabel, callStateLabel, dialableNumber, formatCallDuration } from './format'
 import { useLiveCall } from './live-call-store'
 
+const INCOMING_POLL_MS = 3000
+
 function StreamVideo({
   stream,
   muted = false,
@@ -34,8 +36,15 @@ export function CallDock() {
   const deviceId = useDeviceStore((state) => state.selectedDeviceId)
   const s = useLiveCall()
 
+  // Pick up a call in progress, and notice incoming calls ringing for this device.
   useEffect(() => {
-    if (info?.live_calls && deviceId) void useLiveCall.getState().resume(deviceId)
+    if (!info?.live_calls || !deviceId) return
+    const check = () => void useLiveCall.getState().resume(deviceId)
+    check()
+    const timer = setInterval(() => {
+      if (!useLiveCall.getState().call?.live) check()
+    }, INCOMING_POLL_MS)
+    return () => clearInterval(timer)
   }, [info?.live_calls, deviceId])
 
   // The ended-call summary closes itself so it does not keep covering the page.
@@ -50,7 +59,8 @@ export function CallDock() {
 
   if (!info?.live_calls || !s.call) return null
   const { call } = s
-  const peer = dialableNumber(call.chat_jid) || call.to || call.chat_jid
+  const peer = call.from || call.to || dialableNumber(call.chat_jid) || call.chat_jid
+  const incomingRinging = call.live && call.direction === 'incoming' && !call.accepted_at
   const timer = call.accepted_at
     ? formatCallDuration(call.duration_sec)
     : call.live
@@ -72,7 +82,11 @@ export function CallDock() {
         aria-label="Open call panel"
       >
         <Phone className="size-4" />
-        {call.live ? `${callStateLabel[call.state]} ${timer}` : callStateLabel[call.state]}
+        {incomingRinging
+          ? `Incoming call · ${peer}`
+          : call.live
+            ? `${callStateLabel[call.state]} ${timer}`
+            : callStateLabel[call.state]}
       </button>
     )
   }
@@ -85,7 +99,11 @@ export function CallDock() {
     >
       <div className="flex items-start gap-2">
         <div className="min-w-0 flex-1">
-          <p className="text-lg leading-tight font-semibold">{callStateLabel[call.state]}</p>
+          <p className="text-lg leading-tight font-semibold">
+            {incomingRinging
+              ? `Incoming ${call.video ? 'video ' : ''}call`
+              : callStateLabel[call.state]}
+          </p>
           <p className="text-muted-foreground truncate font-mono text-xs">
             {peer}
             {call.video ? ' · video' : ''}
@@ -125,7 +143,19 @@ export function CallDock() {
         </div>
       )}
 
-      {call.live && !s.joined && (
+      {incomingRinging && (
+        <div className="grid grid-cols-2 gap-2">
+          <Button onClick={() => void s.answer(call.video)} disabled={s.busy}>
+            {s.busy ? <Loader2 className="size-4 animate-spin" /> : <Phone className="size-4" />}
+            Answer
+          </Button>
+          <Button variant="destructive" onClick={() => void s.decline()} disabled={s.busy}>
+            <PhoneOff className="size-4" /> Decline
+          </Button>
+        </div>
+      )}
+
+      {call.live && !s.joined && !incomingRinging && (
         <div className="flex flex-col gap-2">
           <Button onClick={() => void s.join()} disabled={s.busy}>
             {s.busy ? <Loader2 className="size-4 animate-spin" /> : <Mic className="size-4" />}
@@ -158,7 +188,7 @@ export function CallDock() {
         </div>
       )}
 
-      {call.live && (
+      {call.live && !incomingRinging && (
         <Button variant="destructive" onClick={() => void s.hangUp()}>
           <PhoneOff className="size-4" /> Hang up
         </Button>

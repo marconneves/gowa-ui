@@ -22,6 +22,9 @@ export interface CallInfo {
   device_id: string
   chat_jid: string
   to?: string
+  /** Incoming calls: the caller's number (digits), empty when its LID has no known number. */
+  from?: string
+  from_lid?: string
   direction: 'outgoing' | 'incoming'
   video: boolean
   state: CallState
@@ -94,6 +97,19 @@ export function getCall(deviceId: string, callId: string) {
 
 export function endCall(deviceId: string, callId: string) {
   return results<CallInfo>(http.post(`/call/${enc(callId)}/end`, undefined, deviceHeader(deviceId)))
+}
+
+export function answerCall(deviceId: string, callId: string) {
+  return results<CallInfo>(
+    http.post(`/call/${enc(callId)}/answer`, undefined, deviceHeader(deviceId)),
+  )
+}
+
+/** Declines a ringing incoming live call. */
+export function rejectLiveCall(deviceId: string, callId: string) {
+  return results<CallInfo>(
+    http.post(`/call/${enc(callId)}/reject`, undefined, deviceHeader(deviceId)),
+  )
 }
 
 export function setCallVideo(deviceId: string, callId: string, enabled: boolean) {

@@ -26,6 +26,9 @@ const reasonLabels: Record<string, string> = {
   remote_cancelled: 'Cancelled',
   failed: 'Failed',
   interrupted: 'Interrupted',
+  missed: 'Missed',
+  rejected_elsewhere: 'Declined on another device',
+  answered_elsewhere: 'Answered on another device',
 }
 
 export function callReasonLabel(reason: string | undefined): string {
@@ -36,7 +39,7 @@ export function callReasonLabel(reason: string | undefined): string {
 /** Whether a stored call reads as missed/failed rather than connected. */
 export function isUnsuccessfulCall(meta: CallMetadata, fromMe: boolean): boolean {
   const outgoing = meta.direction ? meta.direction === 'outgoing' : fromMe
-  if (!outgoing) return true // incoming calls are never answered by gowa
+  if (!outgoing) return !meta.accepted_at // legacy incoming rows were never answered
   return !meta.accepted_at && meta.state === 'ended'
 }
 
@@ -44,8 +47,9 @@ export function isUnsuccessfulCall(meta: CallMetadata, fromMe: boolean): boolean
 export function describeCall(meta: CallMetadata, fromMe: boolean): string {
   const outgoing = meta.direction ? meta.direction === 'outgoing' : fromMe
   const kind = `${outgoing ? 'Outgoing' : 'Incoming'}${meta.video ? ' video' : ''} call`
-  if (!outgoing) return meta.auto_rejected ? `${kind} · auto-rejected` : `${kind} · missed`
+  if (meta.auto_rejected) return `${kind} · auto-rejected`
   if (meta.state && meta.state !== 'ended') return `${kind} · ${callStateLabel[meta.state]}`
+  if (!outgoing && !meta.accepted_at) return `${kind} · ${callReasonLabel(meta.reason) || 'Missed'}`
   if (meta.accepted_at) return `${kind} · ${formatCallDuration(meta.duration_sec)}`
   return `${kind} · ${callReasonLabel(meta.reason) || 'not answered'}`
 }

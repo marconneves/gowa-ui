@@ -1,6 +1,8 @@
 import { create } from 'zustand'
 import {
+  answerCall,
   connectCallMedia,
+  rejectLiveCall,
   endCall,
   getActiveCall,
   getCall,
@@ -46,6 +48,9 @@ interface LiveCallState {
   toggleCamera: () => Promise<void>
   /** Picks up a call already in progress for the device (reload, API/MCP start). */
   resume: (deviceId: string) => Promise<void>
+  /** Answers a ringing incoming call from this browser (camera too when video). */
+  answer: (video: boolean) => Promise<void>
+  decline: () => Promise<void>
   dismiss: () => void
 }
 
@@ -273,6 +278,33 @@ export const useLiveCall = create<LiveCallState>()((set, get) => {
         }
       } catch {
         // Calls disabled or device not ready: nothing to resume.
+      }
+    },
+
+    answer: async (video) => {
+      const { deviceId, call } = get()
+      if (!deviceId || !call?.live || call.direction !== 'incoming') return
+      set({ busy: true, error: null, open: true })
+      try {
+        if (!get().joined) {
+          mic = await getMicrophone()
+          await connect(deviceId, call, video)
+        }
+        update(await answerCall(deviceId, call.call_id))
+      } catch (error) {
+        set({ error: errorMessage(error) })
+      } finally {
+        set({ busy: false })
+      }
+    },
+
+    decline: async () => {
+      const { deviceId, call } = get()
+      if (!deviceId || !call?.live) return
+      try {
+        update(await rejectLiveCall(deviceId, call.call_id))
+      } catch (error) {
+        set({ error: errorMessage(error) })
       }
     },
 

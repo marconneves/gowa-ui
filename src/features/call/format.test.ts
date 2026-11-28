@@ -51,7 +51,7 @@ describe('describeCall', () => {
       'Incoming call · auto-rejected',
     )
     expect(describeCall({ call_id: 'D', auto_rejected: false }, false)).toBe(
-      'Incoming call · missed',
+      'Incoming call · Missed',
     )
   })
 
@@ -82,5 +82,41 @@ describe('dialableNumber', () => {
     ['status@broadcast', ''],
   ])('%s -> %s', (jid, expected) => {
     expect(dialableNumber(jid)).toBe(expected)
+  })
+})
+
+describe('incoming live calls', () => {
+  it('summarises answered incoming calls with their duration', () => {
+    const answered = {
+      call_id: 'F',
+      auto_rejected: false,
+      direction: 'incoming' as const,
+      state: 'ended' as const,
+      accepted_at: '2026-11-28T10:00:00Z',
+      duration_sec: 61,
+    }
+    expect(describeCall(answered, false)).toBe('Incoming call · 1:01')
+    expect(isUnsuccessfulCall(answered, false)).toBe(false)
+  })
+
+  it('names calls answered or declined on another device', () => {
+    const elsewhere = {
+      call_id: 'G',
+      auto_rejected: false,
+      direction: 'incoming' as const,
+      state: 'ended' as const,
+      reason: 'answered_elsewhere',
+    }
+    expect(describeCall(elsewhere, false)).toBe('Incoming call · Answered on another device')
+    expect(isUnsuccessfulCall(elsewhere, false)).toBe(true)
+  })
+
+  it('shows a ringing incoming call', () => {
+    expect(
+      describeCall(
+        { call_id: 'H', auto_rejected: false, direction: 'incoming', state: 'ringing' },
+        false,
+      ),
+    ).toBe('Incoming call · Ringing…')
   })
 })
