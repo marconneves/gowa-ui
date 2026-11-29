@@ -10,6 +10,7 @@ import {
   startCall,
   type CallInfo,
 } from '@/api/call'
+import { resolveCallIce, useCallIce } from './ice-settings'
 import { toApiError } from '@/lib/api-error'
 
 /**
@@ -23,6 +24,8 @@ export interface BrowserStats {
   rttMs?: number
   jitterMs?: number
   packetsLost?: number
+  /** Selected ICE path of this browser: host, srflx, prflx or relay (TURN). */
+  path?: string
 }
 
 interface LiveCallState {
@@ -132,12 +135,11 @@ export const useLiveCall = create<LiveCallState>()((set, get) => {
     const report = await pc.getStats()
     const stats: BrowserStats = {}
     report.forEach((entry) => {
-      if (
-        entry.type === 'candidate-pair' &&
-        entry.nominated &&
-        entry.currentRoundTripTime != null
-      ) {
-        stats.rttMs = Math.round(entry.currentRoundTripTime * 1000)
+      if (entry.type === 'candidate-pair' && entry.nominated) {
+        if (entry.currentRoundTripTime != null)
+          stats.rttMs = Math.round(entry.currentRoundTripTime * 1000)
+        const local = report.get(entry.localCandidateId)
+        if (local?.candidateType) stats.path = local.candidateType
       }
       if (entry.type === 'inbound-rtp' && entry.kind === 'audio') {
         stats.jitterMs = Math.round((entry.jitter ?? 0) * 1000)
@@ -150,7 +152,8 @@ export const useLiveCall = create<LiveCallState>()((set, get) => {
   /** Negotiates the browser leg; always with a video transceiver so the camera can be
    * switched on later without renegotiating. */
   const connect = async (deviceId: string, call: CallInfo, withCamera: boolean) => {
-    pc = new RTCPeerConnection()
+    const ice = resolveCallIce(useCallIce.getState())
+    pc = new RTCPeerConnection(ice.rtc)
     mic!.getAudioTracks().forEach((track) => pc!.addTrack(track, mic!))
     videoSender = pc.addTransceiver('video', { direction: 'sendrecv' }).sender
     if (withCamera) await videoSender.replaceTrack((await getCamera()).getVideoTracks()[0])
@@ -172,7 +175,12 @@ export const useLiveCall = create<LiveCallState>()((set, get) => {
       })
       setTimeout(resolve, 3000)
     })
-    const answer = await connectCallMedia(deviceId, call.call_id, pc.localDescription!.sdp)
+    const answer = await connectCallMedia(
+      deviceId,
+      call.call_id,
+      pc.localDescription!.sdp,
+      ice.gowa,
+    )
     await pc.setRemoteDescription({ type: 'answer', sdp: answer.sdp })
     statsTimer = setInterval(() => void collectStats(), POLL_MS)
     set({ joined: true, localStream: withCamera ? camera : null, cameraOn: withCamera })

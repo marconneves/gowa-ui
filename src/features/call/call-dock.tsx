@@ -202,9 +202,13 @@ export function CallDock() {
       {call.live && s.joined && (
         <p className="text-muted-foreground text-[11px] tabular-nums">
           {[
+            s.browserStats.path &&
+              `path ${s.browserStats.path === 'relay' ? 'TURN relay' : s.browserStats.path}`,
             s.browserStats.rttMs != null && `rtt ${s.browserStats.rttMs} ms`,
             s.browserStats.jitterMs != null && `jitter ${s.browserStats.jitterMs} ms`,
             s.browserStats.packetsLost != null && `lost ${s.browserStats.packetsLost}`,
+            call.stats?.media_candidate_local != null &&
+              `gowa path ${call.stats.media_candidate_local}`,
             call.stats?.mic_underruns != null && `mic underruns ${call.stats.mic_underruns}`,
             call.stats?.video_units_to_whatsapp != null &&
               `video ↑${call.stats.video_units_to_whatsapp} ↓${call.stats.video_units_to_browser ?? 0}`,

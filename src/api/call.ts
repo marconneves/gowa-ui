@@ -40,7 +40,7 @@ export interface CallInfo {
   media_state?: string
   local_video: boolean
   peer_video: boolean
-  stats?: Record<string, number>
+  stats?: Record<string, number | string>
 }
 
 /** The JSON stored on call rows (chat history and /call/logs). */
@@ -118,10 +118,18 @@ export function setCallVideo(deviceId: string, callId: string, enabled: boolean)
   )
 }
 
-/** Sends the browser's non-trickle SDP offer and returns gowa's answer. */
-export function connectCallMedia(deviceId: string, callId: string, sdp: string) {
+/**
+ * Sends the browser's non-trickle SDP offer and returns gowa's answer. `ice` optionally
+ * gives gowa TURN servers for its own side (credentials are never echoed back).
+ */
+export function connectCallMedia(
+  deviceId: string,
+  callId: string,
+  sdp: string,
+  ice?: { ice_servers: RTCIceServer[]; ice_transport_policy: 'all' | 'relay' },
+) {
   return results<{ type: 'answer'; sdp: string }>(
-    http.post(`/call/${enc(callId)}/media`, { sdp }, deviceHeader(deviceId)),
+    http.post(`/call/${enc(callId)}/media`, { sdp, ...ice }, deviceHeader(deviceId)),
   )
 }
 
